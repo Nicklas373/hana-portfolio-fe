@@ -1,9 +1,9 @@
-# Use node:26-alpine as base image
-FROM node:26-alpine AS builder
+# Use node:26.15-alpine as base image
+FROM node:26.15-alpine AS builder
 
 # Configure image maintainer
 LABEL maintainer="Nicklas373 <herlambangdicky5@gmail.com>"
-LABEL version="1.1.0"
+LABEL version="1.1.1"
 LABEL description="Docker container for https://portfolio.hana-ci.com/dickyherlambang"
 
 # Configure work directory
@@ -21,8 +21,8 @@ COPY . .
 # Compiling node packages
 RUN npm run build
 
-# Use node:26-alpine as base image
-FROM node:26-alpine
+# Use node:26.15-alpine as base image
+FROM node:26.15-alpine
 
 # Configure work directory
 WORKDIR /app
@@ -36,6 +36,9 @@ COPY --from=builder /app/next.config.* ./
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+
+# Set user to non-root user
+USER node
 
 # Expose port
 EXPOSE 3000
