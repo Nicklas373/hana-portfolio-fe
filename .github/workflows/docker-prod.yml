@@ -131,7 +131,7 @@ jobs:
       - name: Build HANA Portfolio Docker Image
         run: |
           docker build \
-            -t nicklas373/hana-portfolio-services-prod:1.1.1 \
+            -t nicklas373/hana-portfolio-fe-services-prod:1.1.1 \
             -f Dockerfile/Dockerfile.hana-portfolio.prod \
             .
           mkdir -p portfolio_image
