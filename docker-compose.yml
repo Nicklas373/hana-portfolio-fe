@@ -50,10 +50,18 @@ services:
     ports:
       - "3000:3000"
     env_file:
-      - .env.local
+      - .env
     networks:
       - hana-network
-
+secrets:
+  hana_portfolio_api_key:
+    file: ./secrets/hana_portfolio_api_key.txt
+  hana_portfolio_db_password:
+    file: ./secrets/hana_portfolio_db_password.txt
+  hana_portfolio_redis_password:
+    file: ./secrets/hana_portfolio_redis_password.txt
+  hana_portfolio_turnstile_secret:
+    file: ./secrets/hana_portfolio_turnstile_secret.txt
 networks:
   hana-network:
     name: hana-network

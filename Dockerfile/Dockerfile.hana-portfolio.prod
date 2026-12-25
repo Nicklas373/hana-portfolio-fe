@@ -1,9 +1,9 @@
-# Use node:26-alpine as base image
-FROM node:26-alpine AS builder
+# Use node:26.15-alpine as base image
+FROM node:26.15-alpine AS builder
 
 # Configure image maintainer
 LABEL maintainer="Nicklas373 <herlambangdicky5@gmail.com>"
-LABEL version="1.1.0"
+LABEL version="1.1.1"
 LABEL description="Docker container for https://portfolio.hana-ci.com/dickyherlambang"
 
 # Configure work directory
@@ -24,8 +24,8 @@ RUN npm run build
 # Create cache dir for Next JS
 RUN mkdir -p /app/.next/cache
 
-# Use dhi.io/node:26-alpine as base image
-FROM dhi.io/node:26-alpine
+# Use dhi.io/node:26.15-alpine as base image
+FROM dhi.io/node:26.15-alpine
 
 # Configure Environment
 ENV NODE_ENV=production
@@ -42,6 +42,9 @@ COPY --from=builder /app/.next/static ./.next/static
 
 # Configure Next JS Cache
 COPY --from=builder --chown=1000:1000 /app/.next/cache ./.next/cache
+
+# Set user to non-root user
+USER node
 
 # Expose port
 EXPOSE 3000
