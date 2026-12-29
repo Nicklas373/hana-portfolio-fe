@@ -122,7 +122,7 @@ jobs:
             --build-arg VITE_BASE_PATH="${{ vars.VITE_BASE_PATH }}" \
             --build-arg VITE_API_URL="${{ vars.VITE_API_URL }}" \
             --build-arg VITE_API_BASE_PATH="${{ vars.VITE_API_BASE_PATH }}" \
-            --build-arg VITE_TURNSTILE_SITE_KEY="${{ vars.VITE_TURNSTILE_SITE_KEY }}" \
+            --build-arg VITE_TURNSTILE_SITE_KEY="${{ vars.VITE_TURNSTILE_SITE_KEY_PROD }}" \
             -f Dockerfile/Dockerfile.hana-portfolio.prod \
             -t hana-portfolio-fe:snyk .
 
@@ -229,7 +229,7 @@ jobs:
             VITE_BASE_PATH=${{ vars.VITE_BASE_PATH }}
             VITE_API_URL=${{ vars.VITE_API_URL }}
             VITE_API_BASE_PATH=${{ vars.VITE_API_BASE_PATH }}
-            VITE_TURNSTILE_SITE_KEY=${{ vars.VITE_TURNSTILE_SITE_KEY }}
+            VITE_TURNSTILE_SITE_KEY=${{ vars.VITE_TURNSTILE_SITE_KEY_PROD }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
