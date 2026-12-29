@@ -1,0 +1,32 @@
+# Version control & OS metadata
+.git
+**/.DS_Store
+
+# IDE & CI
+.github
+.vscode
+server/.github
+
+# Build outputs, caches & test artifacts
+.next
+.swc
+coverage
+dist
+node_modules
+**/*.tsbuildinfo
+server/dist
+server/node_modules
+server/coverage
+
+# Secrets & env files (keep only non-secret SIT/prod configs)
+secrets
+.env*
+server/.env*
+!.env.sit
+!.env.prod
+
+# Docker & docs (avoid busting COPY . . cache when editing compose/swarm files)
+Dockerfile
+docker-compose*.yml
+docker-swarm*.yaml
+README.md

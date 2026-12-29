@@ -1,0 +1,42 @@
+# Use node:26.15-alpine as base image
+FROM node:26.15-alpine AS builder
+
+# Configure work directory
+WORKDIR /app
+
+# Configure initial packages
+COPY package*.json ./
+COPY server/package*.json ./server/
+RUN npm ci && npm --prefix server ci
+
+# Copy source files and non-secret SIT env config
+COPY . .
+
+# Build frontend (dist/) with .env.sit and Express server (server/dist/), then prune server devDependencies
+RUN npx tsc -b --noEmit && npx vite build --mode sit && npm --prefix server run build && npm --prefix server prune --omit=dev
+
+# Use node:26.15-alpine as runtime base image
+FROM node:26.15-alpine
+
+LABEL maintainer="Nicklas373 <herlambangdicky5@gmail.com>"
+LABEL version="1.2.0"
+LABEL description="Docker container for https://portfolio.hana-ci.com/dickyherlambang"
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+# Copy built assets, non-secret SIT env config, and runtime dependencies
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/dist ./dist
+COPY --from=builder --chown=node:node /app/.env.sit ./
+COPY --from=builder /app/server/package.json ./server/package.json
+COPY --from=builder /app/server/dist ./server/dist
+COPY --from=builder /app/server/node_modules ./server/node_modules
+
+USER node
+
+EXPOSE 3001
+
+# Load /app/.env.sit (won't override variables already passed via environment: or env_file:)
+CMD ["node", "--env-file-if-exists=/app/.env.sit", "server/dist/server.js"]

@@ -1,0 +1,42 @@
+services:
+  hana-portfolio-fe-sit-services:
+    container_name: "hana-portfolio-fe-new-sit-services"
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 256M
+    mem_reservation: 128M
+    build:
+      context: .
+      dockerfile: Dockerfile/Dockerfile.hana-portfolio.sit
+    env_file:
+      - .env.sit
+    ports:
+      - "3001:3001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/dickyherlambang/api/v1/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=hana-network"
+      - "traefik.http.routers.hana-portfolio-fe.rule=Host(`portfolio.sit`)"
+      - "traefik.http.routers.hana-portfolio-fe.entrypoints=web"
+      - "traefik.http.routers.hana-portfolio-fe.middlewares=redirect-to-new-page"
+      - "traefik.http.middlewares.redirect-to-new-page.redirectregex.regex=^http://portfolio\\.sit/?$$"
+      - "traefik.http.middlewares.redirect-to-new-page.redirectregex.replacement=http://portfolio.sit/dickyherlambang/"
+      - "traefik.http.middlewares.redirect-to-new-page.redirectregex.permanent=false"
+      - "traefik.http.routers.hana-portfolio-fe.service=hana-portfolio-fe@docker"
+      - "traefik.http.services.hana-portfolio-fe.loadbalancer.server.port=3001"
+    networks:
+      - hana-network
+networks:
+  hana-network:
+    name: hana-network

@@ -1,0 +1,132 @@
+name: "SNYK Code Test"
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [master, master-react]
+  pull_request:
+    branches: [master, master-react]
+  schedule:
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency_review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  security_check:
+    name: Snyk Security Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm --prefix server ci
+
+      - name: Set up Snyk CLI
+        uses: snyk/actions/setup@806182742461562b67788a64410098c9d9b96adb
+
+      - name: Snyk Code test
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -n "$SNYK_TOKEN" ]; then
+            snyk code test --severity-threshold=high --sarif-file-output=snyk-code.sarif
+          fi
+
+      - name: Snyk Open Source test
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -n "$SNYK_TOKEN" ]; then
+            POLICY_ARG=""
+            if [ -f .snyk ]; then POLICY_ARG="--policy-path=.snyk"; fi
+            snyk test --all-projects $POLICY_ARG --severity-threshold=high --sarif-file-output=snyk-open-source.sarif
+          fi
+
+      - name: Build Docker image for scanning
+        run: |
+          docker build \
+            --pull \
+            --build-arg VITE_APP_NAME="${{ vars.VITE_APP_NAME }}" \
+            --build-arg VITE_BASE_URL="${{ vars.VITE_BASE_URL }}" \
+            --build-arg VITE_BASE_PATH="${{ vars.VITE_BASE_PATH }}" \
+            --build-arg VITE_API_BASE_PATH="${{ vars.VITE_API_BASE_PATH }}" \
+            --build-arg VITE_TURNSTILE_SITE_KEY="${{ vars.VITE_TURNSTILE_SITE_KEY }}" \
+            -f Dockerfile/Dockerfile.hana-portfolio.prod \
+            -t hana-portfolio-fe:snyk .
+
+      - name: Snyk Container test
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -n "$SNYK_TOKEN" ]; then
+            POLICY_ARG=""
+            if [ -f .snyk ]; then POLICY_ARG="--policy-path=.snyk"; fi
+            snyk container test hana-portfolio-fe:snyk \
+              --file=Dockerfile/Dockerfile.hana-portfolio.prod \
+              $POLICY_ARG \
+              --severity-threshold=high \
+              --sarif-file-output=snyk-container.sarif
+          fi
+
+      - name: Upload Snyk Code results
+        if: always() && hashFiles('snyk-code.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: snyk-code.sarif
+          category: snyk-code
+
+      - name: Upload Snyk Open Source results
+        if: always() && hashFiles('snyk-open-source.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: snyk-open-source.sarif
+          category: snyk-open-source
+
+      - name: Upload Snyk Container results
+        if: always() && hashFiles('snyk-container.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: snyk-container.sarif
+          category: snyk-container
