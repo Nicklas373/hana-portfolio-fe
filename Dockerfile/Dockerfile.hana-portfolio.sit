@@ -1,8 +1,12 @@
-# Use node:26.15-alpine as base image
-FROM node:26.15-alpine AS builder
+# Use node:26-alpine3.24 as base image
+FROM node:26-alpine3.24 AS builder
 
 # Configure work directory
 WORKDIR /app
+
+# Upgrade bundled npm to the patched major version
+RUN npm install --global npm@12 \
+    && npm --version
 
 # Configure initial packages
 COPY package*.json ./
@@ -15,8 +19,8 @@ COPY . .
 # Build frontend (dist/) with .env.sit and Express server (server/dist/), then prune server devDependencies
 RUN npx tsc -b --noEmit && npx vite build --mode sit && npm --prefix server run build && npm --prefix server prune --omit=dev
 
-# Use node:26.15-alpine as runtime base image
-FROM node:26.15-alpine
+# Use dhi.io/node:26-alpine3.24 as runtime base image
+FROM dhi.io/node:26-alpine3.24
 
 LABEL maintainer="Nicklas373 <herlambangdicky5@gmail.com>"
 LABEL version="1.2.0"
@@ -25,6 +29,17 @@ LABEL description="Docker container for https://portfolio.hana-ci.com/dickyherla
 WORKDIR /app
 
 ENV NODE_ENV=production
+
+# Remove package managers not required at runtime
+RUN rm -rf \
+    /usr/local/lib/node_modules/npm \
+    /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm \
+    /usr/local/bin/npx \
+    /usr/local/bin/corepack \
+    /usr/local/bin/yarn \
+    /usr/local/bin/yarnpkg \
+    /opt/yarn-*
 
 # Copy built assets, non-secret SIT env config, and runtime dependencies
 COPY --from=builder /app/package.json ./package.json
