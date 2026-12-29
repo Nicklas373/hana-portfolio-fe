@@ -1,5 +1,5 @@
-# Use node:26.15-alpine as base image
-FROM node:26.15-alpine AS builder
+# Use node:26-alpine3.24 as base image
+FROM node:26-alpine3.24 AS builder
 
 # Optional build-time Vite args (overrides or replaces .env.prod during vite build)
 ARG VITE_APP_NAME
@@ -14,6 +14,10 @@ ARG VITE_TURNSTILE_SITE_KEY
 # Configure work directory
 WORKDIR /app
 
+# Upgrade bundled npm to the patched major version
+RUN npm install --global npm@12 \
+    && npm --version
+
 # Configure initial packages
 COPY package*.json ./
 COPY server/package*.json ./server/
@@ -25,8 +29,8 @@ COPY . .
 # Build frontend (dist/) with --mode prod and Express server (server/dist/), then prune server devDependencies
 RUN npx tsc -b --noEmit && npx vite build --mode prod && npm --prefix server run build && npm --prefix server prune --omit=dev
 
-# Use node:26.15-alpine as runtime base image
-FROM node:26.15-alpine
+# Use dhi.io/node:26-alpine3.24 as runtime base image
+FROM dhi.io/node:26-alpine3.24
 
 LABEL maintainer="Nicklas373 <herlambangdicky5@gmail.com>"
 LABEL version="1.2.0"
